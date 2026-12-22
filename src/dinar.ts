@@ -14,7 +14,7 @@ function assertCentimes(centimes: number): number {
   if (!Number.isSafeInteger(centimes)) {
     throw new MoneyError('Amount is too large to represent safely', 'OVERFLOW');
   }
-  return centimes;
+  return centimes === 0 ? 0 : centimes; // never -0
 }
 
 function assertFinite(value: number): void {

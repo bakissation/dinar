@@ -80,5 +80,5 @@ export function parseDinar(input: string): number {
     throw new MoneyError(`Amount "${input}" is too large to represent safely`, 'OVERFLOW');
   }
 
-  return sign * centimes;
+  return centimes === 0 ? 0 : sign * centimes; // never -0
 }

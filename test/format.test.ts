@@ -30,6 +30,17 @@ describe('formatDinar', () => {
 
   it('keeps the sign on negative amounts', () => {
     expect(formatDinar(-5000)).toMatch(/-|−/);
+    expect(formatDinar(-5)).toMatch(/-|−/);
+  });
+
+  it('writes no sign on zero', () => {
+    expect(formatDinar(-0)).toBe(formatDinar(0));
+  });
+
+  it('writes every centime of the largest amounts', () => {
+    expect(formatDinar(Number.MAX_SAFE_INTEGER, { symbol: false })).toMatch(/409\D91$/);
+    expect(formatDinar(Number.MAX_SAFE_INTEGER - 1, { symbol: false })).toMatch(/409\D90$/);
+    expect(formatDinar(-Number.MAX_SAFE_INTEGER, { symbol: false })).toMatch(/409\D91$/);
   });
 });
 

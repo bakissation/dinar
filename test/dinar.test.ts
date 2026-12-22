@@ -20,6 +20,18 @@ describe('Dinar construction', () => {
     expect(Dinar.zero().isZero()).toBe(true);
   });
 
+  it('has one zero', () => {
+    const zeros = [
+      Dinar.fromCentimes(-0),
+      Dinar.fromDinars(-0),
+      Dinar.fromString('-0,00'),
+      Dinar.zero().negate(),
+      Dinar.fromCentimes(-1).multiply(0.1),
+      ...Dinar.fromCentimes(-1).allocate([1, 1]).slice(1),
+    ];
+    for (const zero of zeros) expect(Object.is(zero.centimes, 0)).toBe(true);
+  });
+
   it('rejects non-integer / non-finite centimes', () => {
     expect(() => Dinar.fromCentimes(1.5)).toThrow(MoneyError);
     expect(() => Dinar.fromCentimes(Number.NaN)).toThrow(MoneyError);
