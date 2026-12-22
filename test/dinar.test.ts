@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Dinar, MoneyError } from '../src/index.js';
+import { Dinar, MoneyError, type RoundingMode } from '../src/index.js';
 
 describe('Dinar construction', () => {
   it('builds from centimes', () => {
@@ -119,6 +119,31 @@ describe('Dinar arithmetic', () => {
     for (const factor of [1e30, Number.MAX_VALUE]) {
       expect(() => Dinar.fromCentimes(99).multiply(factor)).toThrow('too large');
     }
+  });
+});
+
+describe('Dinar.multiplyRatio', () => {
+  const ratio = (c: number, n: number, d: number, mode?: RoundingMode) =>
+    Dinar.fromCentimes(c).multiplyRatio(n, d, mode).centimes;
+
+  it('takes a ratio that no decimal holds', () => {
+    expect(ratio(12000, 100, 119)).toBe(10084);
+    expect(ratio(999999999999994, 100, 119)).toBe(840336134453776);
+    expect(ratio(100, 2, 3)).toBe(67);
+  });
+
+  it('honors rounding modes and signs', () => {
+    expect([ratio(1, 1, 2), ratio(-1, 1, 2)]).toEqual([1, -1]);
+    expect([ratio(1, 1, 2, 'half-even'), ratio(3, 1, 2, 'half-even')]).toEqual([0, 2]);
+    expect([ratio(-1, 1, 2, 'floor'), ratio(-1, 1, 2, 'ceil')]).toEqual([-1, 0]);
+    expect([ratio(1, 1, -2), ratio(1, -1, -2)]).toEqual([-1, 1]);
+  });
+
+  it('rejects what is not a ratio of whole numbers', () => {
+    for (const [n, d] of [[1, 0], [1.5, 2], [1, 2.5], [Number.NaN, 1], [1, 2 ** 53]] as const) {
+      expect(() => ratio(100, n, d)).toThrow(MoneyError);
+    }
+    expect(() => ratio(Number.MAX_SAFE_INTEGER, 2, 1)).toThrow(MoneyError);
   });
 });
 

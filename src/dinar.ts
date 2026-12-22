@@ -108,6 +108,28 @@ export class Dinar {
     return this.#scale(numerator, denominator, rounding);
   }
 
+  /**
+   * Multiply by `numerator / denominator`, both whole numbers, for a ratio that no
+   * decimal holds.
+   *
+   * @example
+   * total.multiplyRatio(100, 119) // the amount before 19% VAT
+   */
+  multiplyRatio(
+    numerator: number,
+    denominator: number,
+    rounding: RoundingMode = 'half-up',
+  ): Dinar {
+    if (!Number.isSafeInteger(numerator) || !Number.isSafeInteger(denominator)) {
+      throw new MoneyError('A ratio takes two whole numbers', 'INVALID_INPUT');
+    }
+    if (denominator === 0) {
+      throw new MoneyError('The denominator must not be zero', 'INVALID_INPUT');
+    }
+    const sign = denominator < 0 ? -1n : 1n;
+    return this.#scale(BigInt(numerator) * sign, BigInt(denominator) * sign, rounding);
+  }
+
   /** Take a percentage of this amount, e.g. `.percentage(19)` for 19% VAT. */
   percentage(percent: number, rounding: RoundingMode = 'half-up'): Dinar {
     assertFinite(percent);

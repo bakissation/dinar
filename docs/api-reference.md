@@ -43,6 +43,7 @@ Immutable Algerian Dinar amount, stored as integer centimes (1 DA = 100 centimes
 | `.add(other)` | Sum of two amounts. |
 | `.subtract(other)` | Difference. |
 | `.multiply(factor, rounding?)` | Multiply by a scalar, taken as it is written (`1.005` is 1005/1000); exact before it is rounded once (default `half-up`). |
+| `.multiplyRatio(numerator, denominator, rounding?)` | Multiply by a ratio of two whole numbers that no decimal holds, e.g. `.multiplyRatio(100, 119)` to take 19% VAT out. |
 | `.percentage(percent, rounding?)` | `percent`% of the amount, e.g. `.percentage(19)` for 19% VAT. |
 | `.allocate(weights)` | Split into parts proportional to `weights`, taken as they are written: pass `[5, 1]`, not `[5/6, 1/6]`; distributing the remainder so the parts sum back exactly. Returns `Dinar[]`. |
 | `.split(parts)` | Split into `parts` equal shares (remainder-free). Returns `Dinar[]`. |
