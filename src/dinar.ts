@@ -1,6 +1,7 @@
 import { MoneyError } from './errors.js';
 import { parseDinar } from './parse.js';
 import { formatDinar, type FormatOptions } from './format.js';
+import { divide, toFraction } from './exact.js';
 import type { RoundingMode } from './types.js';
 
 function assertCentimes(centimes: number): number {
@@ -16,23 +17,9 @@ function assertCentimes(centimes: number): number {
   return centimes;
 }
 
-function round(value: number, mode: RoundingMode): number {
-  switch (mode) {
-    case 'floor':
-      return Math.floor(value);
-    case 'ceil':
-      return Math.ceil(value);
-    case 'half-even': {
-      const floor = Math.floor(value);
-      const diff = value - floor;
-      if (diff < 0.5) return floor;
-      if (diff > 0.5) return floor + 1;
-      return floor % 2 === 0 ? floor : floor + 1;
-    }
-    case 'half-up':
-    default:
-      // Round half away from zero, symmetric for positive and negative amounts.
-      return Math.sign(value) * Math.round(Math.abs(value));
+function assertFinite(value: number): void {
+  if (!Number.isFinite(value)) {
+    throw new MoneyError('Factor must be a finite number', 'INVALID_INPUT');
   }
 }
 
@@ -53,6 +40,14 @@ export class Dinar {
     return new Dinar(assertCentimes(centimes));
   }
 
+  static #fromBigInt(centimes: bigint): Dinar {
+    const limit = BigInt(Number.MAX_SAFE_INTEGER);
+    if (centimes > limit || centimes < -limit) {
+      throw new MoneyError('Amount is too large to represent safely', 'OVERFLOW');
+    }
+    return new Dinar(Number(centimes));
+  }
+
   /** Build from an amount in dinars (e.g. `5000`, `806.5`). Float-safe. */
   static fromDinars(dinars: number): Dinar {
     if (!Number.isFinite(dinars)) {
@@ -71,9 +66,9 @@ export class Dinar {
     return new Dinar(0);
   }
 
-  /** Sum a list of amounts; an empty list yields zero. */
+  /** Sum a list of amounts; an empty list yields zero. Only the total has to be in range. */
   static sum(amounts: Dinar[]): Dinar {
-    return amounts.reduce((total, amount) => total.add(amount), Dinar.zero());
+    return Dinar.#fromBigInt(amounts.reduce((total, amount) => total + BigInt(amount.#centimes), 0n));
   }
 
   /** Integer centimes — also exactly the minor-units value SATIM expects. */
@@ -99,22 +94,31 @@ export class Dinar {
     return Dinar.fromCentimes(this.#centimes - other.#centimes);
   }
 
-  /** Multiply by a scalar, rounding any fractional centime (default `half-up`). */
+  #scale(numerator: bigint, denominator: bigint, rounding: RoundingMode): Dinar {
+    return Dinar.#fromBigInt(divide(BigInt(this.#centimes) * numerator, denominator, rounding));
+  }
+
+  /**
+   * Multiply by a scalar, rounding any fractional centime (default `half-up`).
+   * The factor is taken as it is written and the product is exact before it is rounded.
+   */
   multiply(factor: number, rounding: RoundingMode = 'half-up'): Dinar {
-    if (!Number.isFinite(factor)) {
-      throw new MoneyError('Factor must be a finite number', 'INVALID_INPUT');
-    }
-    return Dinar.fromCentimes(round(this.#centimes * factor, rounding));
+    assertFinite(factor);
+    const { numerator, denominator } = toFraction(factor);
+    return this.#scale(numerator, denominator, rounding);
   }
 
   /** Take a percentage of this amount, e.g. `.percentage(19)` for 19% VAT. */
   percentage(percent: number, rounding: RoundingMode = 'half-up'): Dinar {
-    return this.multiply(percent / 100, rounding);
+    assertFinite(percent);
+    const { numerator, denominator } = toFraction(percent);
+    return this.#scale(numerator, denominator * 100n, rounding);
   }
 
   /**
    * Split this amount across `weights`, distributing the leftover centime(s)
    * so the parts sum back to exactly the original — no money is created or lost.
+   * Weights are taken as they are written: pass `[5, 1]`, not `[5 / 6, 1 / 6]`.
    *
    * @example
    * Dinar.fromCentimes(100).allocate([1, 1, 1]) // 34 + 33 + 33 centimes
@@ -123,25 +127,29 @@ export class Dinar {
     if (weights.length === 0) {
       throw new MoneyError('allocate requires at least one weight', 'INVALID_INPUT');
     }
-    let total = 0;
     for (const w of weights) {
       if (!Number.isFinite(w) || w < 0) {
         throw new MoneyError('weights must be non-negative finite numbers', 'INVALID_INPUT');
       }
-      total += w;
     }
-    if (total <= 0) {
+    const fractions = weights.map(toFraction);
+    // Every denominator is a power of ten, so the largest is a multiple of the others.
+    const common = fractions.reduce((max, f) => (f.denominator > max ? f.denominator : max), 1n);
+    const parts = fractions.map((f) => f.numerator * (common / f.denominator));
+    const total = parts.reduce((a, b) => a + b, 0n);
+    if (total === 0n) {
       throw new MoneyError('weights must sum to a positive value', 'INVALID_INPUT');
     }
 
-    const shares = weights.map((w) => Math.trunc((this.#centimes * w) / total));
-    let remainder = this.#centimes - shares.reduce((a, b) => a + b, 0);
-    const step = remainder >= 0 ? 1 : -1;
-    for (let i = 0; remainder !== 0; i++) {
-      shares[i % shares.length]! += step;
-      remainder -= step;
+    const amount = BigInt(this.#centimes);
+    const shares = parts.map((part) => (amount * part) / total);
+    // Fewer centimes are left over than there are shares.
+    const remainder = Number(amount - shares.reduce((a, b) => a + b, 0n));
+    const step = remainder >= 0 ? 1n : -1n;
+    for (let i = 0; i < Math.abs(remainder); i++) {
+      shares[i]! += step;
     }
-    return shares.map((c) => Dinar.fromCentimes(c));
+    return shares.map((c) => Dinar.#fromBigInt(c));
   }
 
   /** Split into `parts` equal shares, distributing any remainder so they sum back exactly. */

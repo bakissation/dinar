@@ -79,6 +79,34 @@ describe('Dinar arithmetic', () => {
 
   it('rejects non-finite factors', () => {
     expect(() => Dinar.fromCentimes(100).multiply(Number.NaN)).toThrow(MoneyError);
+    expect(() => Dinar.fromCentimes(100).percentage(Number.POSITIVE_INFINITY)).toThrow(MoneyError);
+  });
+
+  it('keeps the centime that floating point loses', () => {
+    expect(Dinar.fromCentimes(50).percentage(29).centimes).toBe(15);
+    expect(Dinar.fromCentimes(-50).percentage(29).centimes).toBe(-15);
+    expect(Dinar.fromCentimes(90).percentage(35).centimes).toBe(32);
+    expect(Dinar.fromCentimes(400).percentage(25.875).centimes).toBe(104);
+    expect(Dinar.fromCentimes(100).percentage(29, 'floor').centimes).toBe(29);
+    expect(Dinar.fromCentimes(100).multiply(1.005).centimes).toBe(101);
+    expect(Dinar.fromCentimes(100).multiply(1.1, 'ceil').centimes).toBe(110);
+    expect(Dinar.fromCentimes(-100).multiply(1.1, 'floor').centimes).toBe(-110);
+  });
+
+  it('rounds every half at 29% up', () => {
+    let wrong = 0;
+    for (let centimes = 50; centimes <= 1_000_000; centimes += 100) {
+      if (Dinar.fromCentimes(centimes).percentage(29).centimes !== (centimes * 29 + 50) / 100) wrong++;
+    }
+    expect(wrong).toBe(0);
+  });
+
+  it('reads very small and very large factors', () => {
+    expect(Dinar.fromCentimes(1).multiply(1e-30, 'ceil').centimes).toBe(1);
+    expect(Dinar.fromCentimes(1).multiply(1e15).centimes).toBe(1e15);
+    for (const factor of [1e30, Number.MAX_VALUE]) {
+      expect(() => Dinar.fromCentimes(99).multiply(factor)).toThrow('too large');
+    }
   });
 });
 
@@ -100,6 +128,15 @@ describe('Dinar.allocate', () => {
     expect(parts.reduce((a, p) => a + p.centimes, 0)).toBe(-100);
   });
 
+  it('gives each share its exact part', () => {
+    const shares = (centimes: number, weights: number[]) =>
+      Dinar.fromCentimes(centimes).allocate(weights).map((p) => p.centimes);
+    expect(shares(6, [1.1, 2.2, 3.3])).toEqual([1, 2, 3]);
+    expect(shares(2, [0.1, 0.2, 0.3])).toEqual([1, 0, 1]);
+    expect(shares(999999999999685, [333, 667])).toEqual([332999999999896, 666999999999789]);
+    expect(shares(1, [0, 1, 1])).toEqual([1, 0, 0]);
+  });
+
   it('rejects bad weights', () => {
     expect(() => Dinar.fromCentimes(100).allocate([])).toThrow(MoneyError);
     expect(() => Dinar.fromCentimes(100).allocate([0, 0])).toThrow(MoneyError);
@@ -111,6 +148,13 @@ describe('Dinar.sum', () => {
   it('sums a list of amounts', () => {
     const total = Dinar.sum([Dinar.fromCentimes(100), Dinar.fromCentimes(200), Dinar.fromCentimes(300)]);
     expect(total.centimes).toBe(600);
+  });
+
+  it('only asks the total to be in range', () => {
+    const max = Dinar.fromCentimes(Number.MAX_SAFE_INTEGER);
+    const one = Dinar.fromCentimes(1);
+    expect(Dinar.sum([max, one, one.negate()]).equals(max)).toBe(true);
+    expect(() => Dinar.sum([max, one])).toThrow(MoneyError);
   });
 
   it('returns zero for an empty list', () => {
