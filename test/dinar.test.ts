@@ -12,6 +12,11 @@ describe('Dinar construction', () => {
     expect(Dinar.fromDinars(0.1).add(Dinar.fromDinars(0.2)).centimes).toBe(30);
   });
 
+  it('builds from numbers that JavaScript writes with an exponent', () => {
+    expect(Dinar.fromDinars(1e-7).centimes).toBe(0);
+    expect(() => Dinar.fromDinars(1e21)).toThrow(expect.objectContaining({ code: 'OVERFLOW' }));
+  });
+
   it('builds from strings', () => {
     expect(Dinar.fromString('1 234,56').centimes).toBe(123456);
   });

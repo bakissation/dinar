@@ -48,12 +48,13 @@ export class Dinar {
     return new Dinar(Number(centimes));
   }
 
-  /** Build from an amount in dinars (e.g. `5000`, `806.5`). Float-safe. */
+  /** Build from an amount in dinars (e.g. `5000`, `806.5`), taken as it is written. */
   static fromDinars(dinars: number): Dinar {
     if (!Number.isFinite(dinars)) {
       throw new MoneyError('Amount must be a finite number', 'NOT_FINITE');
     }
-    return new Dinar(parseDinar(dinars.toString()));
+    const { numerator, denominator } = toFraction(dinars);
+    return Dinar.#fromBigInt(divide(numerator * 100n, denominator, 'half-up'));
   }
 
   /** Parse a human-written amount (`"1 234,56"`, `"5000 DA"`, …). */
