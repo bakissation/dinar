@@ -49,6 +49,15 @@ describe('Dinar.format / toString', () => {
     expect(Dinar.fromDinars(1234.56).format()).toContain('DA');
   });
 
+  it('writes what fromString reads', () => {
+    for (const centimes of [0, 5, -5, 123456, -123456, 1000000005, Number.MAX_SAFE_INTEGER]) {
+      for (const locale of ['fr', 'ar'] as const) {
+        const text = Dinar.fromCentimes(centimes).format({ locale });
+        expect(Dinar.fromString(text).centimes).toBe(centimes);
+      }
+    }
+  });
+
   it('toString uses the default format', () => {
     expect(Dinar.fromDinars(1234.56).toString()).toBe(Dinar.fromDinars(1234.56).format());
   });

@@ -79,9 +79,10 @@ parseDinar(input: string): number   // → integer centimes
 Float-safe parser. Grammar:
 
 - **Whitespace** (incl. NBSP / narrow / thin) is always a **thousands** separator.
-- `.` and `,` are accepted; the **last** one is the **decimal point**, earlier ones are thousands separators (`"1.234,56"` and `"1,234.56"` both → `123456`).
+- `.` and `,` are accepted; the **last** one is the **decimal point**, earlier ones are thousands separators (`"1.234,56"` and `"1,234.56"` both → `123456`). The earlier ones must all be the same: `"1,234.567,89"` is refused.
 - A **lone** `,` or `.` is the decimal point (`"806,5"` → `80650`).
-- Currency tokens (`DA`, `DZD`, `دج`, `دينار`) and Arabic separators (`٫` `٬`) are tolerated; Arabic-Indic/Persian digits are normalized.
+- Currency tokens (`DA`, `DZD`, `dinars`, `دج`, `دينار`) are tolerated at either end, not between digits (`"12da34"` is refused). Arabic separators (`٫` `٬`) and direction marks are tolerated; Arabic-Indic/Persian digits are normalized.
+- At least one digit: a separator alone is refused.
 - More than two decimals are rounded **half-up** to the centime.
 
 Throws `MoneyError` (`PARSE_ERROR` or `OVERFLOW`) on empty/malformed/too-large input.

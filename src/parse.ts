@@ -7,6 +7,17 @@ function normalizeDigits(input: string): string {
     .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
 }
 
+const CURRENCY = ['dzd', 'dinars', 'dinar', 'da', 'دينار', 'دج'];
+
+function withoutCurrency(text: string): string {
+  let s = text.trim();
+  for (;;) {
+    const word = CURRENCY.find((w) => s.startsWith(w) || s.endsWith(w));
+    if (word === undefined) return s;
+    s = (s.startsWith(word) ? s.slice(word.length) : s.slice(0, -word.length)).trim();
+  }
+}
+
 /**
  * Parse a human-written Dinar amount into an integer count of centimes,
  * without ever going through floating-point multiplication.
@@ -14,8 +25,9 @@ function normalizeDigits(input: string): string {
  * Rules (documented contract):
  * - Whitespace (incl. NBSP / narrow / thin spaces) is always a thousands separator.
  * - `.` and `,` are accepted; the **last** one in the string is the decimal point,
- *   any earlier ones are thousands separators.
- * - Currency tokens (`DA`, `DZD`, `دج`, `دينار`) and Arabic separators (٫ ٬) are tolerated.
+ *   any earlier ones are thousands separators and must all be the same one.
+ * - Currency tokens (`DA`, `DZD`, `دج`, `دينار`) are tolerated at either end, Arabic
+ *   separators (٫ ٬) and direction marks anywhere.
  * - More than two decimal places are rounded half-up to the centime.
  *
  * @example
@@ -29,40 +41,36 @@ export function parseDinar(input: string): number {
     throw new MoneyError('Amount to parse must be a string', 'PARSE_ERROR');
   }
 
-  let s = normalizeDigits(input.trim());
-  if (s === '') {
+  if (input.trim() === '') {
     throw new MoneyError('Amount cannot be empty', 'PARSE_ERROR');
   }
 
-  // Strip currency tokens and normalize Arabic separators (٫ decimal, ٬ thousands).
-  s = s
-    .replace(/dzd|dinars?|دينار|دج|da/gi, '')
+  // Direction marks go, Arabic separators become their equals (٫ decimal, ٬ thousands).
+  let s = normalizeDigits(input)
+    .toLowerCase()
+    .replace(/[\u200e\u200f\u061c]/g, '')
     .replace(/٫/g, ',')
-    .replace(/٬/g, ' ')
-    // Drop every flavour of space (JS \s covers NBSP / narrow / thin); all are thousands separators.
-    .replace(/\s/g, '');
+    .replace(/٬/g, ' ');
+  s = withoutCurrency(s);
 
   let sign = 1;
-  if (s.startsWith('-')) {
-    sign = -1;
-    s = s.slice(1);
-  } else if (s.startsWith('+')) {
-    s = s.slice(1);
+  if (s.startsWith('-') || s.startsWith('+')) {
+    sign = s.startsWith('-') ? -1 : 1;
+    s = withoutCurrency(s.slice(1));
   }
+
+  // Drop every flavour of space (JS \s covers NBSP / narrow / thin); all are thousands separators.
+  s = s.replace(/\s/g, '');
 
   // The last '.' or ',' is the decimal point; everything before it is integer.
   const lastSep = Math.max(s.lastIndexOf('.'), s.lastIndexOf(','));
-  let intDigits: string;
-  let decDigits: string;
-  if (lastSep === -1) {
-    intDigits = s;
-    decDigits = '';
-  } else {
-    intDigits = s.slice(0, lastSep).replace(/[.,]/g, '') || '0';
-    decDigits = s.slice(lastSep + 1);
-  }
+  const grouped = lastSep === -1 ? s : s.slice(0, lastSep);
+  const intDigits = grouped.replace(/[.,]/g, '');
+  const decDigits = lastSep === -1 ? '' : s.slice(lastSep + 1);
 
-  if (!/^\d+$/.test(intDigits) || (decDigits !== '' && !/^\d+$/.test(decDigits))) {
+  // '1,234.567,89': both separators used for thousands, so neither reading is safe.
+  const isMixed = grouped.includes('.') && grouped.includes(',');
+  if (isMixed || !/^\d+$/.test(intDigits + decDigits)) {
     throw new MoneyError(`Cannot parse "${input}" as a Dinar amount`, 'PARSE_ERROR');
   }
 
