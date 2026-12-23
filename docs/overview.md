@@ -12,7 +12,7 @@ This is also why the type maps cleanly onto payment gateways: **`toCentimes()` i
 
 ## Rounding
 
-Some operations (`multiply`, `percentage`) can produce a fractional centime — e.g. 19% VAT on an odd amount. Rather than silently truncating, `Dinar` rounds to a whole centime using an explicit `RoundingMode`:
+Some operations (`multiply`, `percentage`) can produce a fractional centime — e.g. 19% VAT on an odd amount. The product is computed on whole numbers, so a half is a half: 29% of 0,50 DA is 0,145, and rounds to 0,15. Rather than silently truncating, `Dinar` rounds to a whole centime using an explicit `RoundingMode`:
 
 | Mode | Behaviour | Use it for |
 |---|---|---|

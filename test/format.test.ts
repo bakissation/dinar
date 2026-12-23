@@ -30,12 +30,32 @@ describe('formatDinar', () => {
 
   it('keeps the sign on negative amounts', () => {
     expect(formatDinar(-5000)).toMatch(/-|−/);
+    expect(formatDinar(-5)).toMatch(/-|−/);
+  });
+
+  it('writes no sign on zero', () => {
+    expect(formatDinar(-0)).toBe(formatDinar(0));
+  });
+
+  it('writes every centime of the largest amounts', () => {
+    expect(formatDinar(Number.MAX_SAFE_INTEGER, { symbol: false })).toMatch(/409\D91$/);
+    expect(formatDinar(Number.MAX_SAFE_INTEGER - 1, { symbol: false })).toMatch(/409\D90$/);
+    expect(formatDinar(-Number.MAX_SAFE_INTEGER, { symbol: false })).toMatch(/409\D91$/);
   });
 });
 
 describe('Dinar.format / toString', () => {
   it('formats via the instance', () => {
     expect(Dinar.fromDinars(1234.56).format()).toContain('DA');
+  });
+
+  it('writes what fromString reads', () => {
+    for (const centimes of [0, 5, -5, 123456, -123456, 1000000005, Number.MAX_SAFE_INTEGER]) {
+      for (const locale of ['fr', 'ar'] as const) {
+        const text = Dinar.fromCentimes(centimes).format({ locale });
+        expect(Dinar.fromString(text).centimes).toBe(centimes);
+      }
+    }
   });
 
   it('toString uses the default format', () => {

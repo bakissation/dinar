@@ -28,9 +28,16 @@ const NBSP = ' ';
 export function formatDinar(centimes: number, options: FormatOptions = {}): string {
   const { locale = 'fr', symbol = true } = options;
   const tag = locale === 'ar' ? 'ar-DZ' : 'fr-DZ';
+  // centimes / 100 is not exact above 2^46 dinars, so the decimals are put in by hand.
+  const amount = Math.round(Math.abs(centimes));
+  const dinars = (amount - (amount % 100)) / 100;
+  const decimals = String(amount % 100).padStart(2, '0');
   const number = new Intl.NumberFormat(tag, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(centimes / 100);
+  })
+    .formatToParts(centimes < 0 ? -dinars : dinars)
+    .map((part) => (part.type === 'fraction' ? decimals : part.value))
+    .join('');
   return symbol ? `${number}${NBSP}${SYMBOL[locale]}` : number;
 }

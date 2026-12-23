@@ -26,7 +26,7 @@ Immutable Algerian Dinar amount, stored as integer centimes (1 DA = 100 centimes
 | `Dinar.fromDinars(dinars: number)` | From a dinar amount (`5000`, `806.5`). Float-safe (parsed via string). |
 | `Dinar.fromString(value: string)` | From human/CSV text. See [`parseDinar`](#parsedinar) for the accepted grammar. |
 | `Dinar.zero()` | A zero amount. |
-| `Dinar.sum(amounts: Dinar[])` | Sum a list of amounts (empty list → zero). |
+| `Dinar.sum(amounts: Dinar[])` | Sum a list of amounts (empty list → zero). Only the total has to be in range. |
 
 ### Accessors
 
@@ -42,9 +42,10 @@ Immutable Algerian Dinar amount, stored as integer centimes (1 DA = 100 centimes
 |---|---|
 | `.add(other)` | Sum of two amounts. |
 | `.subtract(other)` | Difference. |
-| `.multiply(factor, rounding?)` | Multiply by a scalar; rounds a fractional centime (default `half-up`). |
+| `.multiply(factor, rounding?)` | Multiply by a scalar, taken as it is written (`1.005` is 1005/1000); exact before it is rounded once (default `half-up`). |
+| `.multiplyRatio(numerator, denominator, rounding?)` | Multiply by a ratio of two whole numbers that no decimal holds, e.g. `.multiplyRatio(100, 119)` to take 19% VAT out. |
 | `.percentage(percent, rounding?)` | `percent`% of the amount, e.g. `.percentage(19)` for 19% VAT. |
-| `.allocate(weights)` | Split into parts proportional to `weights`, distributing the remainder so the parts sum back exactly. Returns `Dinar[]`. |
+| `.allocate(weights)` | Split into parts proportional to `weights`, taken as they are written: pass `[5, 1]`, not `[5/6, 1/6]`; distributing the remainder so the parts sum back exactly. Returns `Dinar[]`. |
 | `.split(parts)` | Split into `parts` equal shares (remainder-free). Returns `Dinar[]`. |
 | `.negate()` | Sign-flipped amount. |
 | `.abs()` | Absolute value. |
@@ -79,9 +80,10 @@ parseDinar(input: string): number   // → integer centimes
 Float-safe parser. Grammar:
 
 - **Whitespace** (incl. NBSP / narrow / thin) is always a **thousands** separator.
-- `.` and `,` are accepted; the **last** one is the **decimal point**, earlier ones are thousands separators (`"1.234,56"` and `"1,234.56"` both → `123456`).
+- `.` and `,` are accepted; the **last** one is the **decimal point**, earlier ones are thousands separators (`"1.234,56"` and `"1,234.56"` both → `123456`). The earlier ones must all be the same: `"1,234.567,89"` is refused.
 - A **lone** `,` or `.` is the decimal point (`"806,5"` → `80650`).
-- Currency tokens (`DA`, `DZD`, `دج`, `دينار`) and Arabic separators (`٫` `٬`) are tolerated; Arabic-Indic/Persian digits are normalized.
+- Currency tokens (`DA`, `DZD`, `dinars`, `دج`, `دينار`) are tolerated at either end, not between digits (`"12da34"` is refused). Arabic separators (`٫` `٬`) and direction marks are tolerated; Arabic-Indic/Persian digits are normalized.
+- At least one digit: a separator alone is refused.
 - More than two decimals are rounded **half-up** to the centime.
 
 Throws `MoneyError` (`PARSE_ERROR` or `OVERFLOW`) on empty/malformed/too-large input.

@@ -29,6 +29,7 @@ Dinar.zero();                  // 0,00 DA
 const ht = Dinar.fromDinars(1000);          // amount excl. tax
 const vat = ht.percentage(19);              // 190,00 DA
 const ttc = ht.add(vat);                    // 1 190,00 DA
+ttc.multiplyRatio(100, 119);                // 1 000,00 DA, back to excl. tax
 ```
 
 ### Split a total without losing a centime
