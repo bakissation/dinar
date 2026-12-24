@@ -9,7 +9,8 @@ A **type-safe Algerian Dinar (DZD) money type** for TypeScript. Amounts are stor
 - 🪙 **Integer-precise** — every amount is an integer number of centimes; no `0.1 + 0.2` surprises.
 - ➗ **Remainder-free allocation** — split a total across shares without creating or losing a centime.
 - 🧮 **Money-correct rounding** — `half-up` (default), `half-even`, `floor`, `ceil` for VAT/percentage math.
-- 🌍 **fr / ar formatting & parsing** — render `1 234,56 DA` / `1 234,56 دج`; parse messy human and CSV input.
+- 🌍 **fr / ar formatting & parsing** — render `1 234,56 DA` / `1.234,56 دج`; parse messy human and CSV input.
+- ✍️ **Amounts in words** — `mille deux cents dinars et quatre-vingts centimes`, `ألف ومائتا دينار وثمانون سنتيما`.
 - 🧩 **Zero dependencies, ESM + CommonJS, strict types.**
 
 ## Install

@@ -37,6 +37,18 @@ describe('formatDinar', () => {
     expect(formatDinar(-0)).toBe(formatDinar(0));
   });
 
+  it('writes the sign between thousands that is asked for', () => {
+    for (const locale of ['fr', 'ar'] as const) {
+      const text = (group: 'narrow-space' | 'full-stop', centimes = 123456789): string =>
+        formatDinar(centimes, { locale, group, symbol: false });
+      expect(text('narrow-space')).toBe('1\u202f234\u202f567,89');
+      expect(text('full-stop')).toBe('1.234.567,89');
+      expect(text('narrow-space', 10000)).toBe('100,00');
+      expect(text('narrow-space', -500000)).toMatch(/-5\u202f000,00$/);
+      expect(formatDinar(123456, { locale, group: 'locale' })).toBe(formatDinar(123456, { locale }));
+    }
+  });
+
   it('writes every centime of the largest amounts', () => {
     expect(formatDinar(Number.MAX_SAFE_INTEGER, { symbol: false })).toMatch(/409\D91$/);
     expect(formatDinar(Number.MAX_SAFE_INTEGER - 1, { symbol: false })).toMatch(/409\D90$/);

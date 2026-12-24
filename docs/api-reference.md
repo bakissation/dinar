@@ -7,10 +7,12 @@ import {
   Dinar,
   parseDinar,
   formatDinar,
+  dinarInWords,
   MoneyError,
   type MoneyErrorCode,
   type RoundingMode,
   type FormatOptions,
+  type WordsOptions,
 } from '@bakissation/dinar';
 ```
 
@@ -64,6 +66,7 @@ Immutable Algerian Dinar amount, stored as integer centimes (1 DA = 100 centimes
 | Method | Description |
 |---|---|
 | `.format(options?)` | Localized string, e.g. `"1 234,56 DA"`. See [`FormatOptions`](#formatoptions). |
+| `.inWords(options?)` | In words, e.g. `"mille deux cents dinars et quatre-vingts centimes"`. See [`dinarInWords`](#dinarinwords). |
 | `.toString()` | Default `format()`. |
 | `.toJSON()` | Integer centimes — round-trips via `fromCentimes`. |
 
@@ -82,7 +85,7 @@ Float-safe parser. Grammar:
 - **Whitespace** (incl. NBSP / narrow / thin) is always a **thousands** separator.
 - `.` and `,` are accepted; the **last** one is the **decimal point**, earlier ones are thousands separators (`"1.234,56"` and `"1,234.56"` both → `123456`). The earlier ones must all be the same: `"1,234.567,89"` is refused.
 - A **lone** `,` or `.` is the decimal point (`"806,5"` → `80650`).
-- Currency tokens (`DA`, `DZD`, `dinars`, `دج`, `دينار`) are tolerated at either end, not between digits (`"12da34"` is refused). Arabic separators (`٫` `٬`) and direction marks are tolerated; Arabic-Indic/Persian digits are normalized.
+- Currency tokens (`DA`, `DZD`, `dinars`, `دج`, `دينار`) are tolerated at either end, not between digits (`"12da34"` is refused). Arabic separators (`٫` `٬`) and direction marks are tolerated, the comma of an Arabic keyboard (`،`) is a comma; Arabic-Indic/Persian digits are normalized.
 - At least one digit: a separator alone is refused.
 - More than two decimals are rounded **half-up** to the centime.
 
@@ -102,8 +105,28 @@ Formats integer centimes as a localized string via `Intl.NumberFormat`.
 |---|---|---|---|
 | `locale` | `'fr'` \| `'ar'` | `'fr'` | `fr-DZ` or `ar-DZ`. Both use Western digits (Algerian convention); only separators and symbol differ. |
 | `symbol` | `boolean` | `true` | Append the currency symbol (`DA` / `دج`). |
+| `group` | `'locale'` \| `'narrow-space'` \| `'full-stop'` | `'locale'` | The sign between thousands: the one of the locale, or the same one in both languages (`1 234,56` with U+202F, `1.234,56`). |
 
 > Exact grouping/decimal glyphs come from the platform's `Intl`/ICU data, so don't hard-code separator characters in assertions.
+
+## `dinarInWords`
+
+```typescript
+dinarInWords(centimes: number, options?: WordsOptions): string
+```
+
+Says integer centimes in words, in French (`locale: 'fr'`, the default) or in Arabic (`'ar'`):
+
+```typescript
+dinarInWords(120080);                    // "mille deux cents dinars et quatre-vingts centimes"
+dinarInWords(120080, { locale: 'ar' });  // "ألف ومائتا دينار وثمانون سنتيما"
+```
+
+- The centimes are always said, zero included. A negative amount starts with `moins` or `ناقص`.
+- French has the spelling before 1990, as in Algerian official texts: a hyphen under a hundred only.
+- Arabic is in the nominative, without vowel marks, as the Journal officiel writes its amounts.
+
+Throws `MoneyError` (`NOT_FINITE` or `OVERFLOW`) on what is no amount.
 
 ## `MoneyError`
 

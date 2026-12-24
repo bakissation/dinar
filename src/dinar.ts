@@ -1,6 +1,7 @@
 import { MoneyError } from './errors.js';
 import { parseDinar } from './parse.js';
 import { formatDinar, type FormatOptions } from './format.js';
+import { dinarInWords, type WordsOptions } from './words.js';
 import { divide, toFraction } from './exact.js';
 import type { RoundingMode } from './types.js';
 
@@ -233,6 +234,11 @@ export class Dinar {
   /** Localized string, e.g. `"1 234,56 DA"`. */
   format(options?: FormatOptions): string {
     return formatDinar(this.#centimes, options);
+  }
+
+  /** In words, e.g. `"mille deux cents dinars et quatre-vingts centimes"`. */
+  inWords(options?: WordsOptions): string {
+    return dinarInWords(this.#centimes, options);
   }
 
   toString(): string {
