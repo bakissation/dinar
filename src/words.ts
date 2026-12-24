@@ -10,7 +10,7 @@ export interface WordsOptions {
 
 /**
  * Say an integer centime amount in words, as a receipt or a cheque closes it against an addition.
- * The centimes are always said, and nothing is a digit.
+ * The centimes are always said, and nothing is a digit. A fraction of a centime is rounded, and zero has no sign.
  *
  * @example
  * dinarInWords(120080)                    // "mille deux cents dinars et quatre-vingts centimes"
@@ -20,7 +20,7 @@ export function dinarInWords(centimes: number, options: WordsOptions = {}): stri
   if (!Number.isFinite(centimes)) {
     throw new MoneyError('Centimes must be a finite number', 'NOT_FINITE');
   }
-  // As formatDinar rounds, so that the words and the figures of one amount agree.
+  // Rounded as formatDinar rounds.
   const amount = Math.round(Math.abs(centimes));
   if (!Number.isSafeInteger(amount)) {
     throw new MoneyError('Amount is too large to represent safely', 'OVERFLOW');

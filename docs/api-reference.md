@@ -123,6 +123,7 @@ dinarInWords(120080, { locale: 'ar' });  // "ألف ومائتا دينار وث
 ```
 
 - The centimes are always said, zero included. A negative amount starts with `moins` or `ناقص`.
+- A fraction of a centime is rounded, as `formatDinar` does. Zero has no sign.
 - French has the spelling before 1990, as in Algerian official texts: a hyphen under a hundred only.
 - Arabic is in the nominative, without vowel marks, as the Journal officiel writes its amounts.
 

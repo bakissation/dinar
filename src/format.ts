@@ -23,7 +23,7 @@ const SYMBOL: Record<'fr' | 'ar', string> = {
 
 const NBSP = ' ';
 
-const GROUP: Record<'narrow-space' | 'full-stop', string> = {
+const GROUP: Partial<Record<NonNullable<FormatOptions['group']>, string>> = {
   'narrow-space': '\u202f',
   'full-stop': '.',
 };
@@ -51,7 +51,7 @@ export function formatDinar(centimes: number, options: FormatOptions = {}): stri
     .formatToParts(centimes < 0 ? -dinars : dinars)
     .map((part) => {
       if (part.type === 'fraction') return decimals;
-      return part.type === 'group' && group !== 'locale' ? GROUP[group] : part.value;
+      return part.type === 'group' ? (GROUP[group] ?? part.value) : part.value;
     })
     .join('');
   return symbol ? `${number}${NBSP}${SYMBOL[locale]}` : number;

@@ -70,6 +70,12 @@ describe('Dinar.format / toString', () => {
     }
   });
 
+  it('keeps the sign of the locale when the group is none of the three', () => {
+    for (const group of [null, 'narrow'] as unknown as 'locale'[]) {
+      expect(formatDinar(123456789, { group })).toBe(formatDinar(123456789));
+    }
+  });
+
   it('toString uses the default format', () => {
     expect(Dinar.fromDinars(1234.56).toString()).toBe(Dinar.fromDinars(1234.56).format());
   });

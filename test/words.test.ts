@@ -29,7 +29,7 @@ describe('dinarInWords', () => {
     expect(both(centimes)).toEqual([french, arabic]);
   });
 
-  // Whole amounts of the Journal officiel, 1/2026 pages 5 to 7.
+  // Whole amounts of the Journal officiel, 1/2026, Arabic edition: pages 7 (in the genitive there), 6 and 7.
   it.each([
     [24_000, 'أربعة وعشرون ألف دينار'],
     [404_400_000, 'أربعمائة وأربعة ملايين وأربعمائة ألف دينار'],
@@ -45,8 +45,9 @@ describe('dinarInWords', () => {
     );
   });
 
-  it('agrees with formatDinar on a fraction of a centime, and says no sign on zero', () => {
+  it('rounds a fraction of a centime, and says no sign on zero', () => {
     expect(dinarInWords(150.4)).toBe(dinarInWords(150));
+    expect(dinarInWords(150.5)).toBe(dinarInWords(151));
     expect(dinarInWords(-0.4)).toBe(dinarInWords(0));
     expect(dinarInWords(-0)).toBe(dinarInWords(0));
   });
