@@ -68,8 +68,15 @@ Dinar.fromString('٨٠٦٫٥').centimes;          // 80650
 
 ```typescript
 Dinar.fromDinars(1234.56).format();                  // "1 234,56 DA"
-Dinar.fromDinars(1234.56).format({ locale: 'ar' });  // "1 234,56 دج"
+Dinar.fromDinars(1234.56).format({ locale: 'ar' });  // "1.234,56 دج"
 Dinar.fromDinars(1234.56).format({ symbol: false }); // "1 234,56"
+
+// The same sign between thousands in both languages
+Dinar.fromDinars(1234.56).format({ locale: 'ar', group: 'narrow-space' }); // "1 234,56 دج"
+
+// In words, for a receipt or a cheque
+Dinar.fromDinars(1200.8).inWords();                  // "mille deux cents dinars et quatre-vingts centimes"
+Dinar.fromDinars(1200.8).inWords({ locale: 'ar' });  // "ألف ومائتا دينار وثمانون سنتيما"
 ```
 
 ### Persist

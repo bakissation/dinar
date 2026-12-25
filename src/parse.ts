@@ -27,7 +27,7 @@ function withoutCurrency(text: string): string {
  * - `.` and `,` are accepted; the **last** one in the string is the decimal point,
  *   any earlier ones are thousands separators and must all be the same one.
  * - Currency tokens (`DA`, `DZD`, `دج`, `دينار`) are tolerated at either end, Arabic
- *   separators (٫ ٬) and direction marks anywhere.
+ *   separators (٫ ٬) and direction marks anywhere. The comma of an Arabic keyboard (،) is a comma.
  * - More than two decimal places are rounded half-up to the centime.
  *
  * @example
@@ -45,11 +45,11 @@ export function parseDinar(input: string): number {
     throw new MoneyError('Amount cannot be empty', 'PARSE_ERROR');
   }
 
-  // Direction marks go, Arabic separators become their equals (٫ decimal, ٬ thousands).
+  // Direction marks go, Arabic separators become their equals (٫ and ، comma, ٬ thousands).
   let s = normalizeDigits(input)
     .toLowerCase()
     .replace(/[\u200e\u200f\u061c]/g, '')
-    .replace(/٫/g, ',')
+    .replace(/[٫،]/g, ',')
     .replace(/٬/g, ' ');
   s = withoutCurrency(s);
 
