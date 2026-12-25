@@ -35,6 +35,14 @@ describe('parseDinar', () => {
     expect(parseDinar('٥٠٠٠')).toBe(500000);
   });
 
+  it('reads the comma of an Arabic keyboard as a comma', () => {
+    expect(parseDinar('1234،56')).toBe(123456);
+    expect(parseDinar('١٢٣٤،٥')).toBe(123450);
+    expect(parseDinar('1،234،56')).toBe(123456);
+    expect(parseDinar('1.234،56')).toBe(123456);
+    expect(() => parseDinar('،')).toThrow(MoneyError);
+  });
+
   it('handles signs', () => {
     expect(parseDinar('-806,5')).toBe(-80650);
     expect(parseDinar('+5000')).toBe(500000);
